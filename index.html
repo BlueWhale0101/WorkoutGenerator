@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Hotel WOD Generator</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    :root{
+      --bg:#f7f7f5;--card:#ffffff;--text:#1f2937;--muted:#6b7280;
+      --accent:#0f766e;--accent-dark:#134e4a;--accent-light:#d1fae5;
+      --border:#e5e7eb;--shadow:0 8px 24px rgba(0,0,0,.06);--note:#f0fdfa;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      background:var(--bg);color:var(--text);line-height:1.5;
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:28px 18px 64px}
+    .hero{
+      background:linear-gradient(135deg,var(--accent-dark),var(--accent));
+      color:#fff;border-radius:20px;padding:28px 26px;margin-bottom:22px;box-shadow:var(--shadow);
+    }
+    .hero h1{margin:0 0 10px;font-size:2rem;line-height:1.15}
+    .hero p{margin:0;max-width:780px;opacity:.96}
+    .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    button,.button-link{
+      appearance:none;border:none;border-radius:12px;padding:11px 14px;font-size:.95rem;
+      font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;
+    }
+    .primary{background:#fff;color:var(--accent)}
+    .secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:18px}
+    .card{
+      background:var(--card);border:1px solid var(--border);border-radius:18px;
+      padding:18px;box-shadow:0 3px 10px rgba(0,0,0,.04);
+    }
+    .label{font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700}
+    select{
+      width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);
+      background:#fff;font:inherit;color:var(--text);
+    }
+    .output{
+      background:var(--card);border:1px solid var(--border);border-radius:20px;
+      box-shadow:0 3px 10px rgba(0,0,0,.04);overflow:hidden;
+    }
+    .output-header{
+      background:#f0fdfa;border-bottom:1px solid var(--border);padding:18px 20px;
+    }
+    .output-header h2{margin:0 0 6px;font-size:1.2rem;color:var(--accent-dark)}
+    .meta{color:var(--muted);font-size:.95rem}
+    .output-body{padding:20px}
+    .format-badge{
+      display:inline-block;padding:4px 10px;border-radius:999px;background:var(--accent-light);
+      color:#065f46;font-weight:700;font-size:.84rem;margin-bottom:12px;
+    }
+    .workout-text{font-size:1.05rem;white-space:pre-line}
+    .note{
+      margin-top:16px;padding:14px 16px;border-left:4px solid var(--accent);
+      background:var(--note);border-radius:10px;
+    }
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .chip{
+      background:#fafafa;border:1px solid var(--border);border-radius:999px;padding:7px 10px;
+      font-size:.88rem;color:var(--muted);font-weight:600;
+    }
+    .footer{margin-top:24px;color:var(--muted);font-size:.92rem}
+    @media print{
+      body{background:#fff}.wrap{max-width:none;padding:0}.hero,.card,.output{box-shadow:none}
+      .hero-actions,.grid{display:none}.output{break-inside:avoid}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Hotel WOD Generator</h1>
+      <p>
+        A lightweight offline generator for fun 10–20 minute CrossFit-style workouts during short trips.
+        Great when you want something fast, random, and friend-friendly without overthinking it.
+      </p>
+      <div class="hero-actions">
+        <button class="primary" id="generateBtn">Generate workout</button>
+        <button class="primary" id="rerollBtn">Reroll same settings</button>
+        <button class="secondary" onclick="window.print()">Print / Save as PDF</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="label">Equipment</div>
+        <select id="equipmentMode">
+          <option value="none">No equipment</option>
+          <option value="hotel">Hotel gym equipment okay</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="label">Duration</div>
+        <select id="durationMode">
+          <option value="10">10 minutes</option>
+          <option value="12">12 minutes</option>
+          <option value="15" selected>15 minutes</option>
+          <option value="18">18 minutes</option>
+          <option value="20">20 minutes</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="label">Workout vibe</div>
+        <select id="styleMode">
+          <option value="any">Any</option>
+          <option value="solo">Solo</option>
+          <option value="partner">With a friend</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="label">Intensity</div>
+        <select id="intensityMode">
+          <option value="fun" selected>Fun but not death</option>
+          <option value="spicy">A bit spicy</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="output">
+      <div class="output-header">
+        <h2 id="title">Your random hotel workout</h2>
+        <div class="meta" id="meta">Pick your settings and generate a workout.</div>
+      </div>
+      <div class="output-body">
+        <div class="format-badge" id="formatBadge">Ready</div>
+        <div class="workout-text" id="workoutText">Tap “Generate workout” to get started.</div>
+        <div class="chips" id="tagChips"></div>
+        <div class="note" id="coachNote">
+          These workouts are designed to be simple, fun, and realistic for hotel travel. Keep movement quality high and scale reps if the space or equipment is weird.
+        </div>
+      </div>
+    </section>
+
+    <p class="footer">
+      Offline note: once hosted and opened once, this app can keep working offline thanks to local caching. Your latest settings and most recent workout are also saved in the browser on that device.
+    </p>
+  </div>
+
+<script>
+const STORAGE_KEY = "hotel-wod-generator-v1";
+
+const bodyweightMoves = {
+  push: ["push-ups", "hand-release push-ups", "pike push-ups", "burpees", "burpee broad jumps"],
+  legs: ["air squats", "jump squats", "reverse lunges", "alternating jumping lunges", "walking lunges", "split squats"],
+  core: ["sit-ups", "hollow rocks", "V-ups", "plank shoulder taps", "mountain climbers", "tuck-ups"],
+  locomotion: ["high knees", "bear crawl steps", "shuttle runs", "broad jumps", "fast feet"],
+  combo: ["burpees", "squat thrusts", "down-ups"]
+};
+
+const hotelMoves = {
+  cardio: ["250 m row", "12/10 cal bike", "200 m treadmill run", "90 sec brisk incline walk", "250 m ski erg"],
+  db: ["dumbbell thrusters", "single-dumbbell hang clean & jerk", "dumbbell push press", "dumbbell goblet squats", "dumbbell snatches", "dumbbell front-rack reverse lunges"],
+  floor: ["push-ups", "burpees", "sit-ups", "V-ups", "mountain climbers", "air squats"],
+  odd: ["box step-ups", "bench hops", "walking lunges", "dead hangs", "plank holds", "jump rope singles or doubles"]
+};
+
+const notes = [
+  "Settle in during the first 2 minutes. Do not sprint the opening round.",
+  "This should feel like something you can race with a friend without ruining the rest of your day.",
+  "Stay smooth on transitions. Hotel workouts get silly when you overcomplicate them.",
+  "If one movement feels awkward in the space, swap it for a similar pattern and keep the format.",
+  "For partner mode, you can go side-by-side or alternate rounds depending on space."
+];
+
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function sampleDistinct(arr, count){
+  const copy = [...arr];
+  const out = [];
+  while (out.length < count && copy.length){
+    const i = Math.floor(Math.random() * copy.length);
+    out.push(copy.splice(i,1)[0]);
+  }
+  return out;
+}
+function saveState(state){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function loadState(){
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+  catch { return {}; }
+}
+function setText(id, value){ document.getElementById(id).textContent = value; }
+
+function makeAMRAP(duration, equipment, partner, intensity){
+  if (equipment === "none"){
+    const a = rand(bodyweightMoves.legs), b = rand(bodyweightMoves.push), c = rand(bodyweightMoves.core);
+    const reps = intensity === "spicy" ? [16,12,16] : [12,10,12];
+    return {
+      title: partner ? "Partner-friendly bodyweight AMRAP" : "Bodyweight AMRAP",
+      format: `AMRAP ${duration}`,
+      text: `${duration}-minute AMRAP\n\n${reps[0]} ${a}\n${reps[1]} ${b}\n${reps[2]} ${c}`,
+      tags: ["bodyweight", partner ? "friend-friendly" : "solo-ready", "engine"]
+    };
+  } else {
+    const cardio = rand(hotelMoves.cardio), db = rand(hotelMoves.db), floor = rand(hotelMoves.floor);
+    const reps = intensity === "spicy" ? [14,12] : [10,10];
+    return {
+      title: partner ? "Partner-friendly hotel-gym AMRAP" : "Hotel-gym AMRAP",
+      format: `AMRAP ${duration}`,
+      text: `${duration}-minute AMRAP\n\n${cardio}\n${reps[0]} ${db}\n${reps[1]} ${floor}`,
+      tags: ["hotel gym", partner ? "friend-friendly" : "solo-ready", "mixed modal"]
+    };
+  }
+}
+
+function makeEMOM(duration, equipment, partner, intensity){
+  const minutes = Number(duration);
+  if (equipment === "none"){
+    const moves = sampleDistinct([
+      ...bodyweightMoves.push, ...bodyweightMoves.legs, ...bodyweightMoves.core, ...bodyweightMoves.combo
+    ], 3);
+    const rep1 = intensity === "spicy" ? "12" : "10";
+    const rep2 = intensity === "spicy" ? "16" : "12";
+    const rep3 = intensity === "spicy" ? "18" : "14";
+    return {
+      title: partner ? "Partner-friendly bodyweight EMOM" : "Bodyweight EMOM",
+      format: `EMOM ${minutes}`,
+      text: `${minutes}-minute EMOM\n\nMinute 1: ${rep1} ${moves[0]}\nMinute 2: ${rep2} ${moves[1]}\nMinute 3: ${rep3} ${moves[2]}\n\nRepeat until time is up.`,
+      tags: ["bodyweight", "paced", partner ? "friend-friendly" : "solo-ready"]
+    };
+  } else {
+    const cardio = rand(hotelMoves.cardio), db = rand(hotelMoves.db), floor = rand(hotelMoves.floor);
+    return {
+      title: partner ? "Partner-friendly hotel-gym EMOM" : "Hotel-gym EMOM",
+      format: `EMOM ${minutes}`,
+      text: `${minutes}-minute EMOM\n\nMinute 1: ${cardio}\nMinute 2: ${intensity === "spicy" ? "12" : "10"} ${db}\nMinute 3: ${intensity === "spicy" ? "12" : "10"} ${floor}\n\nRepeat until time is up.`,
+      tags: ["hotel gym", "paced", partner ? "friend-friendly" : "solo-ready"]
+    };
+  }
+}
+
+function makeForTime(duration, equipment, partner, intensity){
+  const rounds = duration >= 18 ? 5 : duration >= 15 ? 4 : 3;
+  if (equipment === "none"){
+    const a = rand(bodyweightMoves.legs), b = rand(bodyweightMoves.push), c = rand(bodyweightMoves.core);
+    const reps = intensity === "spicy" ? [18,14,18] : [15,12,15];
+    return {
+      title: partner ? "Partner-friendly bodyweight burner" : "Bodyweight burner",
+      format: `For time · target ${duration} min`,
+      text: `${rounds} rounds for time\n\n${reps[0]} ${a}\n${reps[1]} ${b}\n${reps[2]} ${c}`,
+      tags: ["bodyweight", "for time", partner ? "race a friend" : "solo-ready"]
+    };
+  } else {
+    const cardio = rand(hotelMoves.cardio), db = rand(hotelMoves.db), floor = rand(hotelMoves.floor);
+    return {
+      title: partner ? "Partner-friendly hotel-gym burner" : "Hotel-gym burner",
+      format: `For time · target ${duration} min`,
+      text: `${rounds} rounds for time\n\n${cardio}\n${intensity === "spicy" ? "12" : "10"} ${db}\n${intensity === "spicy" ? "14" : "12"} ${floor}`,
+      tags: ["hotel gym", "for time", partner ? "race a friend" : "solo-ready"]
+    };
+  }
+}
+
+function makeIntervals(duration, equipment, partner, intensity){
+  const blocks = duration >= 18 ? 6 : duration >= 15 ? 5 : 4;
+  if (equipment === "none"){
+    const a = rand(bodyweightMoves.combo), b = rand(bodyweightMoves.legs);
+    return {
+      title: partner ? "Partner-friendly bodyweight intervals" : "Bodyweight intervals",
+      format: `${blocks} work blocks`,
+      text: `${blocks} rounds:\n\n60 sec ${a}\n60 sec ${b}\n30 sec rest`,
+      tags: ["bodyweight", "intervals", partner ? "friend-friendly" : "solo-ready"]
+    };
+  } else {
+    const cardio = rand(hotelMoves.cardio), db = rand(hotelMoves.db);
+    return {
+      title: partner ? "Partner-friendly hotel intervals" : "Hotel intervals",
+      format: `${blocks} work blocks`,
+      text: `${blocks} rounds:\n\n${cardio}\n${intensity === "spicy" ? "12" : "10"} ${db}\n45 sec rest`,
+      tags: ["hotel gym", "intervals", partner ? "friend-friendly" : "solo-ready"]
+    };
+  }
+}
+
+function makePartnerWorkout(duration, equipment, intensity){
+  if (equipment === "none"){
+    const a = rand(bodyweightMoves.legs), b = rand(bodyweightMoves.push), c = rand(bodyweightMoves.core);
+    return {
+      title: "You-go-I-go bodyweight partner workout",
+      format: `Partner AMRAP ${duration}`,
+      text: `${duration}-minute partner AMRAP\n\nPartner A works while Partner B rests, then switch:\n${intensity === "spicy" ? "14" : "12"} ${a}\n${intensity === "spicy" ? "10" : "8"} ${b}\n${intensity === "spicy" ? "16" : "12"} ${c}`,
+      tags: ["bodyweight", "partner", "alternating"]
+    };
+  } else {
+    const cardio = rand(hotelMoves.cardio), db = rand(hotelMoves.db), floor = rand(hotelMoves.floor);
+    return {
+      title: "You-go-I-go hotel-gym partner workout",
+      format: `Partner AMRAP ${duration}`,
+      text: `${duration}-minute partner AMRAP\n\nPartner A works while Partner B rests, then switch:\n${cardio}\n${intensity === "spicy" ? "12" : "10"} ${db}\n${intensity === "spicy" ? "12" : "10"} ${floor}`,
+      tags: ["hotel gym", "partner", "alternating"]
+    };
+  }
+}
+
+function generateWorkout(){
+  const equipment = document.getElementById("equipmentMode").value;
+  const duration = document.getElementById("durationMode").value;
+  const style = document.getElementById("styleMode").value;
+  const intensity = document.getElementById("intensityMode").value;
+
+  let workout;
+  if (style === "partner"){
+    workout = makePartnerWorkout(duration, equipment, intensity);
+  } else {
+    const builders = [makeAMRAP, makeEMOM, makeForTime, makeIntervals];
+    workout = rand(builders)(duration, equipment, style === "partner", intensity);
+  }
+
+  setText("title", workout.title);
+  setText("meta", `${equipment === "none" ? "No equipment" : "Hotel gym okay"} · ${duration} min · ${style === "any" ? "any vibe" : style === "solo" ? "solo" : "with a friend"} · ${intensity}`);
+  setText("formatBadge", workout.format);
+  document.getElementById("workoutText").textContent = workout.text;
+  document.getElementById("coachNote").textContent = rand(notes);
+
+  const chips = document.getElementById("tagChips");
+  chips.innerHTML = "";
+  workout.tags.forEach(tag => {
+    const el = document.createElement("div");
+    el.className = "chip";
+    el.textContent = tag;
+    chips.appendChild(el);
+  });
+
+  saveState({ equipment, duration, style, intensity, workout });
+}
+
+function hydrateFromSaved(){
+  const state = loadState();
+  if (state.equipment) document.getElementById("equipmentMode").value = state.equipment;
+  if (state.duration) document.getElementById("durationMode").value = state.duration;
+  if (state.style) document.getElementById("styleMode").value = state.style;
+  if (state.intensity) document.getElementById("intensityMode").value = state.intensity;
+
+  if (state.workout){
+    setText("title", state.workout.title || "Your random hotel workout");
+    setText("meta", `${state.equipment === "none" ? "No equipment" : "Hotel gym okay"} · ${state.duration} min · ${state.style === "any" ? "any vibe" : state.style === "solo" ? "solo" : "with a friend"} · ${state.intensity}`);
+    setText("formatBadge", state.workout.format || "Ready");
+    document.getElementById("workoutText").textContent = state.workout.text || "Tap generate.";
+    const chips = document.getElementById("tagChips");
+    chips.innerHTML = "";
+    (state.workout.tags || []).forEach(tag => {
+      const el = document.createElement("div");
+      el.className = "chip";
+      el.textContent = tag;
+      chips.appendChild(el);
+    });
+  }
+}
+
+document.getElementById("generateBtn").addEventListener("click", generateWorkout);
+document.getElementById("rerollBtn").addEventListener("click", generateWorkout);
+
+hydrateFromSaved();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
